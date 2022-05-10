@@ -48,7 +48,7 @@ One option for HA is to have a pair of statefulSets, So you would have set A and
  amlen-a-1   1/1     Running   0          35s
  amlen-b-0   1/1     Running   0          54s
  amlen-b-1   0/1     Pending   0          33s
-`
+
 This isn't ideal naming as it makes more sense for name to be <name>-<systemId>-<a/b> so you know that amlen-0-a and amlen-0-b make up a pair. This means rolling updates would be bad as there needs to be synchronization between the statefulsets.
 
 The alternative is to produce a statefulset per system this would mean that you end up with:
@@ -65,3 +65,5 @@ The alternative is to produce a statefulset per system this would mean that you 
  amlen-1-1   0/1     Pending   0          59s
 
 This is a better naming convention with the system ID first then the node ID, but the ID is now either 0 or 1 rather than a or b and as it's added automatically there isn't a way to change it. The system ID can be changed as that is added by the statefulset definition (to get this result just uses <nowiki>name: "{{ _amlen_name }}-{{ item }}"</nowiki> but you could manipulate the item to convert to a letter if wanted). However the system ID being a number seems more sensible.
+
+This way means RollingUpdate should work as long as the liveness probes are correct, but would result in double failovers if it starts with the primary which you couldn't control.
