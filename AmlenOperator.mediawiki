@@ -1,0 +1,23 @@
+= Initial Thoughts =
+Create an operator that can deploy multiple Amlen systems. Initially a system could be an independent Amlen server or a HA Pair consisting of 2 Amlen servers. Future iterations could include clusters of individual servers or clusters of HA pairs.
+
+Will be an ansible operator.
+
+= MVP =
+Can deploy an operator to a cluster that will allow deployment of named systems supporting both independent servers and HA pairs eg it would be possible to apply a config that produces 2 HA pairs called production0 and production1, and apply another config to produce a single independent amlen server called developement0. Will do basic initialization.
+
+Updating the operator will deploy updates in a non-disruptive manor ie it wont take both servers down in parallel.
+
+= Config =
+
+An example config could be:
+`apiVersion: amlen.example.com/v1
+ kind: Amlen
+ metadata:
+   name: amlen-sample
+ spec:
+   size: 2
+   ha: true`
+
+To produce 2 HA pairs of Amlen server pods called amlen-sample0.0, amlen-sample0.1, amlen-sample1.0 and amlen-sample1.1
+
