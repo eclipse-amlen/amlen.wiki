@@ -55,7 +55,7 @@ The alternative is to produce a statefulset per system this would mean that you 
 `$ oc get statefulset
 NAME      READY   AGE
 amlen-0   2/2     85s
-amlen-1   1/2     83s'
+amlen-1   1/2     83s`
 
 `$ oc get pod
 NAME        READY   STATUS    RESTARTS   AGE
