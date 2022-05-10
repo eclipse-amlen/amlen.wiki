@@ -19,5 +19,18 @@ An example config could be:
    size: 2
    ha: true`
 
-To produce 2 HA pairs of Amlen server pods called amlen-sample0.0, amlen-sample0.1, amlen-sample1.0 and amlen-sample1.1
+To produce 2 HA pairs of Amlen server pods called amlen-sample0.a, amlen-sample0.b, amlen-sample1.a and amlen-sample1.b where a and b make a HA pair 
 
+= HA Pairs =
+Creating a single instance Amlen server is easy, but managing a HA pair is more complicated. You don't want to apply updates to both members of the pair simultaneously as that would cause an outage.
+== Blue-Green ==
+One idea is that you would have a blue instance and a green instance and so would upgrade all blue instances and then later upgrade all the green instances. This is in some ways analogous to the blue green deployment method often used in Dev-Ops. However, it doesn't really apply to active-passive HA pairs. For example if you have production0-green, production0-blue, production1-green and production1-blue, it may be that the blue instances were the primary instances but production1-blue hit a bug and crashed so production1-green became the primary. You are now in a situation where the primary instances are production0-blue and production1-green, so regardless of which colour you start with you are going to have a double failover in the one system. So we should avoid any mention of colours, and in fact we probably want to avoid any idea that we upgrade the instances in an order based on any external characteristics.
+
+== Primary vs Standby == 
+Ideally we want to always update the standby instance first that way the connected devices only see a single failover, updating the primary would force all devices to reconnect to the standby as it become the primary and then would switch back when that instance is updated. 
+
+== OnDelete ==
+One method for the initial operator is to just use the onDelete upgrade strategy, that way the user is responsible for selecting which to upgrade by deleting the pod of the standby instance first then waiting till everything is redundant before deleting the other pod. If the user deletes them in the wrong order it shouldn't cause an outage it just means they have 2 disconnects rather than 1.
+
+== RollingUpdate ==
+RollingUpdate is designed to update the pods in order making sure that they are all "live" before moving to the next. By default this is done in ordinal order from highest to lowest, but we want them to update based on if they are primary or not.
