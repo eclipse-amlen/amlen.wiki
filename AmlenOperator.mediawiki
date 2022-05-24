@@ -66,4 +66,40 @@ The alternative is to produce a statefulset per system this would mean that you 
 
 This is a better naming convention with the system ID first then the node ID, but the ID is now either 0 or 1 rather than a or b and as it's added automatically there isn't a way to change it. The system ID can be changed as that is added by the statefulset definition (to get this result just uses <nowiki>name: "{{ _amlen_name }}-{{ item }}"</nowiki> but you could manipulate the item to convert to a letter if wanted). However the system ID being a number seems more sensible.
 
-This way means RollingUpdate should work as long as the liveness probes are correct, but would result in double failovers if it starts with the primary which you couldn't control.
+This way means RollingUpdate should work as long as the readiness probes are correct, but would result in double failovers if it starts with the primary which you couldn't control.
+
+== Current Plan ==
+
+We are pushing forward with both instances in a single statefulset and being able to scale the number of statefulsets. This does lead to double failovers, in fact most of the time it will lead to a double failover as it will always update instance 1 before instance 0 so assuming no failovers for other reasons the first upgrade (where instance 0 is the primary) will be the only one where a double failover doesn't occur.
+
+The alternative is to have everything managed externally by having the statefulsets update policy to onDelete and then that becomes a much harder system to manage and increases the risk of someone trying to do an update manually and getting the process wrong.
+
+
+= Security =
+
+== Certificates ==
+For internode communication certificates need to be provided, this will be done via cert-manager (an open source certificate manager provided by jetstack). A sample will be provided so the operator can produce a self signed certificate as part of the install process. The sample will look like:
+
+ apiVersion: cert-manager.io/v1
+ kind: ClusterIssuer
+ metadata:
+   name: amlen-internal-issuer
+ spec:
+   selfSigned: {}
+
+And then the sample for creating the instances becomes:
+
+ apiVersion: amlen.example.com/v1
+ kind: Amlen
+ metadata:
+   name: amlen-sample
+ spec:
+   size: 2
+   ha: True
+   internalCertIssuer:
+     name: "amlen-internal-issuer"
+     renewBefore: 2160h0m0s
+     duration: 175200h0m0s
+
+== Passwords ==
+The login details will use sysadmin as the username and the password will be in the secret (pair_name)-adminpassword so the first pair would be amlen-0-adminpassword. If the secret exists before deployment then it will be used, if it doesn't a random password will be created and stored in the secret.
