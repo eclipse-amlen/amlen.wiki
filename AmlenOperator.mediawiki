@@ -103,3 +103,19 @@ And then the sample for creating the instances becomes:
 
 == Passwords ==
 The login details will use sysadmin as the username and the password will be in the secret (pair_name)-adminpassword so the first pair would be amlen-0-adminpassword. If the secret exists before deployment then it will be used, if it doesn't a random password will be created and stored in the secret.
+
+= Configuration =
+There are configuration tasks that need to occur during the lifecycle of a cluster, the main one is setting the passwords and certificates and configuring the HA pair (assuming specifying HA) that needs to be done at creation. But there are other tasks that can happen later, the main one is uploading a configuration to the cluster. This should be done at creation but also can be done later (when you want to add/change something).
+
+We have a script that does this but working out where to run it is complicated:
+# On the amlen pod - the problem with this is that sometimes during setting up the HA pair you need to restart the pod so running it on the pod would be difficult (would probably involve a statemachine using files on the persistent volume)
+# As a job - working out when to trigger a job seems rather complicated - if it were something that only ran at initial creation then it wouldn't be too bad
+# As an Ansible module - this seems more the ansible way but logs are rather hidden so working out if it has failed and/or how can be difficult
+
+Going down the route of Ansible module route seems to give the best result even if the logs are rather hidden.
+
+Then the question of how/where to specify the configuration is complicated. It could be stored in the customresourcedefinition (crd) but the config can get quite large. The better solution appears to be storing it in a ConfigMap (cm) and then referencing that from the crd. An alternative to referencing it from the crd is to expect a specific name eg if you have a pair called amlen-1 you could look for a config map amlen-1-config or amlen-config however triggering the Ansible operator to run doesn't really work as you can't currently watch a ConfigMap. So to apply a config requires editing the ConfigMap then triggering an update by doing something like rolling restarts on the statefulset. 
+
+So the solution we are currently going down is having a ConfigMap that the crd points to, to change the config you create a new ConfigMap then update the crd to point to the new map. Updating the ConfigMap rather than creating a new one causes the same problem that you need to trigger the operator to run so creating immutable ConfigMaps to avoid that is probably best.
+
+If no ConfigMap is specified then a basic default one will be applied.
