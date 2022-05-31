@@ -123,3 +123,12 @@ So the solution we are currently going down is having a ConfigMap that the crd p
 There is the problem that if you "forget" to apply the ConfigMap ie you edit the yaml but don't run the apply then update the crd to point to what it would be called the operator will run and not find the operator it could use the default but that is probably bad. This mistake can be protected against, so if there is a ConfigMap in the crd but it doesn't exist the operator will fail rather than falling back, however from a user perspective there isn't an obvious way to see that the operator failed. The operator will effectively loop until the ConfigMap does exist so at least once you apply the ConfigMap it all works without you needing to trigger the operator to run.
 
 If no ConfigMap is specified then a basic default one will be applied.
+
+= Scope =
+Operators can be cluster scoped or namespace scoped, by default the sdk creates cluster scoped operators. 
+
+If cluster scoped the operator sits in a namespace in this case amlen-system and when you create an Amlen CustomResourceDefinition you add it to a namespace and then all the resources are created in that namespace. So you could have one operator working on multiple namespaces. The amlen-system namespace is only used for the operator.
+
+The alternative to cluster scope is to have a namespace scoped operator, that means the operator has to be added to the namespace that will contain the amlen cluster(s). So to have 2 namespaces eg production and development you have 2 separate operators. This means that it can be done by someone who doesn't have cluster privileges.
+
+As the default is to create cluster scoped operators, that is what we will start with, but might provide a namespace scoped operator later (or it might be possible to provide one that can be either - maybe).
