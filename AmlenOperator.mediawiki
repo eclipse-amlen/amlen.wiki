@@ -132,3 +132,8 @@ If cluster scoped the operator sits in a namespace in this case amlen-system and
 The alternative to cluster scope is to have a namespace scoped operator, that means the operator has to be added to the namespace that will contain the amlen cluster(s). So to have 2 namespaces eg production and development you have 2 separate operators. This means that it can be done by someone who doesn't have cluster privileges.
 
 As the default is to create cluster scoped operators, that is what we will start with, but might provide a namespace scoped operator later (or it might be possible to provide one that can be either - maybe).
+
+= Problems/Limitations =
+Increasing the size parameter in the Amlen CustomResourceDefinition will create new StatefulSets, however reducing the size will not delete the StatefulSets so they have to be manually cleaned up.
+
+Renaming the systems by changing the _amlen_name in the Amlen CustomResourceDefinition will create completely new resources so the old ones will need to be manually cleaned up and if passwords/certificates need to be preserved they need to be copied before the rename. You might be able to rename the pvcs ahead of time if you want to genuinely rename the system and have everything continue to work (obviously during the migration the system would be down)
